@@ -2,7 +2,12 @@
   <div class="page-wrapper">
     <div class="page-header">
       <h2>// USER MANAGEMENT</h2>
-      <el-button class="cp-btn" @click="openDialog()">+ NEW USER</el-button>
+      <div style="display: flex; gap: 8px;">
+        <el-button class="cp-btn cp-btn-pink" :disabled="!selectedRows.length" @click="handleBatchDelete">
+          批量删除 ({{ selectedRows.length }})
+        </el-button>
+        <el-button class="cp-btn" @click="openDialog()">+ NEW USER</el-button>
+      </div>
     </div>
 
     <div class="search-bar">
@@ -16,19 +21,41 @@
       />
     </div>
 
-    <el-table :data="tableData" class="cp-card" stripe>
-      <el-table-column prop="id" label="ID" width="80" />
+    <el-table :data="tableData" class="cp-card" stripe @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="50" />
       <el-table-column prop="username" label="用户名" />
       <el-table-column prop="email" label="邮箱" />
       <el-table-column prop="phone" label="手机号" />
-      <el-table-column label="用户组">
+      <el-table-column label="用户组" min-width="140">
         <template #default="{ row }">
-          <el-tag
-            v-for="name in row.groups_custom_names"
-            :key="name"
-            size="small"
-            style="margin-right: 4px; background: transparent; border: 1px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
-          >{{ name }}</el-tag>
+          <div style="display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;">
+            <el-tag
+              v-if="row.groups_custom_names?.length"
+              size="small"
+              style="background: transparent; border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+            >{{ row.groups_custom_names[0] }}</el-tag>
+            <el-popover
+              v-if="row.groups_custom_names?.length > 1"
+              trigger="hover"
+              :width="200"
+              placement="top"
+            >
+              <template #reference>
+                <el-tag
+                  size="small"
+                  style="cursor: pointer; background: rgba(120, 80, 255, 0.15); border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+                >+{{ row.groups_custom_names.length - 1 }}</el-tag>
+              </template>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <el-tag
+                  v-for="name in row.groups_custom_names.slice(1)"
+                  :key="name"
+                  size="small"
+                  style="background: transparent; border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+                >{{ name }}</el-tag>
+              </div>
+            </el-popover>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="100">
@@ -94,7 +121,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getUsers, createUser, updateUser, deleteUser, getAllUserGroups } from '@/api/accounts'
+import { getUsers, createUser, updateUser, deleteUser, batchDeleteUsers, getAllUserGroups } from '@/api/accounts'
 
 const tableData = ref([])
 const total = ref(0)
@@ -106,6 +133,11 @@ const editId = ref(null)
 const formRef = ref(null)
 const submitLoading = ref(false)
 const allGroups = ref([])
+const selectedRows = ref([])
+
+const onSelectionChange = (rows) => {
+  selectedRows.value = rows
+}
 
 const form = reactive({
   username: '', email: '', phone: '', password: '', groups_custom: [], is_active: true,
@@ -170,6 +202,17 @@ const handleDelete = (row) => {
     .then(async () => {
       await deleteUser(row.id)
       ElMessage.success('删除成功')
+      fetchData()
+    }).catch(() => {})
+}
+
+const handleBatchDelete = () => {
+  const count = selectedRows.value.length
+  ElMessageBox.confirm(`确定删除选中的 ${count} 个用户？`, '批量删除', { type: 'warning' })
+    .then(async () => {
+      await batchDeleteUsers(selectedRows.value.map(r => r.id))
+      ElMessage.success(`成功删除 ${count} 个用户`)
+      selectedRows.value = []
       fetchData()
     }).catch(() => {})
 }

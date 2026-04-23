@@ -30,7 +30,7 @@ class Host(models.Model):
     cpu = models.CharField('CPU', max_length=128, blank=True, default='')
     memory = models.CharField('内存', max_length=64, blank=True, default='')
     disk = models.CharField('磁盘', max_length=128, blank=True, default='')
-    status = models.CharField('状态', max_length=20, choices=STATUS_CHOICES, default='online')
+    status = models.CharField('状态', max_length=20, choices=STATUS_CHOICES, default='offline')
     ssh_user = models.CharField('SSH用户名', max_length=64, default='root')
     ssh_password = models.CharField('SSH密码', max_length=256, blank=True, default='')
     ssh_key = models.TextField('SSH私钥', blank=True, default='')

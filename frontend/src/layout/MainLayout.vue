@@ -44,6 +44,11 @@
             <span>主机组管理</span>
           </el-menu-item>
         </el-sub-menu>
+
+        <el-menu-item index="/terminal">
+          <el-icon><Promotion /></el-icon>
+          <span>SSH终端</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -69,7 +74,11 @@
       </el-header>
 
       <el-main ref="contentRef" class="layout-content">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <keep-alive include="TerminalPage">
+            <component :is="Component" />
+          </keep-alive>
+        </router-view>
       </el-main>
     </el-container>
   </el-container>

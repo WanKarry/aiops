@@ -44,7 +44,7 @@ const routes = [
         meta: { title: '主机组管理' },
       },
       {
-        path: 'terminal/:hostId',
+        path: 'terminal/:hostId?',
         name: 'Terminal',
         component: () => import('@/views/terminal/Terminal.vue'),
         meta: { title: 'SSH终端' },

@@ -57,6 +57,14 @@ class UserViewSet(viewsets.ModelViewSet):
         users = User.objects.all().values('id', 'username')
         return Response(list(users))
 
+    @action(detail=False, methods=['post'], url_path='batch-delete')
+    def batch_delete(self, request):
+        ids = request.data.get('ids', [])
+        if not ids:
+            return Response({'detail': '请选择要删除的项'}, status=status.HTTP_400_BAD_REQUEST)
+        deleted, _ = User.objects.filter(id__in=ids).delete()
+        return Response({'deleted': deleted})
+
 
 class UserGroupViewSet(viewsets.ModelViewSet):
     queryset = UserGroup.objects.all()
@@ -74,3 +82,11 @@ class UserGroupViewSet(viewsets.ModelViewSet):
     def all(self, request):
         groups = UserGroup.objects.all().values('id', 'name')
         return Response(list(groups))
+
+    @action(detail=False, methods=['post'], url_path='batch-delete')
+    def batch_delete(self, request):
+        ids = request.data.get('ids', [])
+        if not ids:
+            return Response({'detail': '请选择要删除的项'}, status=status.HTTP_400_BAD_REQUEST)
+        deleted, _ = UserGroup.objects.filter(id__in=ids).delete()
+        return Response({'deleted': deleted})

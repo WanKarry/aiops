@@ -2,8 +2,19 @@
   <div class="page-wrapper">
     <div class="page-header">
       <h2>// HOST MANAGEMENT</h2>
-      <el-button class="cp-btn" @click="openDialog()">+ NEW HOST</el-button>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <el-button class="cp-btn cp-btn-pink" :disabled="!selectedRows.length" @click="handleBatchDelete">
+          批量删除 ({{ selectedRows.length }})
+        </el-button>
+        <el-button class="cp-btn cp-btn-purple" :disabled="!selectedRows.length" @click="handleExport">
+          导出选中
+        </el-button>
+        <el-button class="cp-btn" @click="handleImportClick">导入主机</el-button>
+        <el-button class="cp-btn" @click="handleDownloadTemplate">下载模板</el-button>
+        <el-button class="cp-btn" @click="openDialog()">+ NEW HOST</el-button>
+      </div>
     </div>
+    <input ref="fileInputRef" type="file" accept=".xlsx,.xls" style="display:none;" @change="handleFileChange" />
 
     <div class="search-bar">
       <el-input
@@ -21,31 +32,52 @@
       </el-select>
     </div>
 
-    <el-table :data="tableData" class="cp-card" stripe>
-      <el-table-column prop="id" label="ID" width="70" />
+    <el-table :data="tableData" class="cp-card" stripe @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="50" />
       <el-table-column prop="hostname" label="主机名" min-width="130" />
       <el-table-column prop="ip_address" label="IP地址" width="150" />
       <el-table-column prop="port" label="端口" width="80" />
-      <el-table-column prop="os_type" label="系统" width="100" />
-      <el-table-column prop="cpu" label="CPU" width="120" />
-      <el-table-column prop="memory" label="内存" width="100" />
-      <el-table-column label="主机组" min-width="130">
-        <template #default="{ row }">
-          <el-tag
-            v-for="name in row.group_names"
-            :key="name"
-            size="small"
-            style="margin-right: 4px; background: transparent; border: 1px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
-          >{{ name }}</el-tag>
-        </template>
-      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag
             :type="row.status === 'online' ? 'success' : row.status === 'offline' ? 'danger' : 'warning'"
             size="small"
-            
           >{{ row.status_display }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="os_type" label="系统" width="100" />
+      <el-table-column prop="cpu" label="CPU" width="120" />
+      <el-table-column prop="memory" label="内存" width="100" />
+      <el-table-column label="主机组" min-width="140">
+        <template #default="{ row }">
+          <div style="display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;">
+            <el-tag
+              v-if="row.group_names?.length"
+              size="small"
+              style="background: transparent; border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+            >{{ row.group_names[0] }}</el-tag>
+            <el-popover
+              v-if="row.group_names?.length > 1"
+              trigger="hover"
+              :width="200"
+              placement="top"
+            >
+              <template #reference>
+                <el-tag
+                  size="small"
+                  style="cursor: pointer; background: rgba(120, 80, 255, 0.15); border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+                >+{{ row.group_names.length - 1 }}</el-tag>
+              </template>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <el-tag
+                  v-for="name in row.group_names.slice(1)"
+                  :key="name"
+                  size="small"
+                  style="background: transparent; border: 1.5px solid var(--cp-neon-purple); color: var(--cp-neon-purple);"
+                >{{ name }}</el-tag>
+              </div>
+            </el-popover>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="340" fixed="right">
@@ -153,7 +185,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getHosts, createHost, updateHost, deleteHost, getAllHostGroups, testSSH } from '@/api/cmdb'
+import { getHosts, createHost, updateHost, deleteHost, batchDeleteHosts, exportHosts, importHosts, downloadHostTemplate, getAllHostGroups, testSSH } from '@/api/cmdb'
 
 const router = useRouter()
 const tableData = ref([])
@@ -165,12 +197,18 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const editId = ref(null)
 const formRef = ref(null)
+const fileInputRef = ref(null)
 const submitLoading = ref(false)
 const allGroups = ref([])
+const selectedRows = ref([])
+
+const onSelectionChange = (rows) => {
+  selectedRows.value = rows
+}
 
 const form = reactive({
   hostname: '', ip_address: '', port: 22, os_type: 'Linux',
-  cpu: '', memory: '', disk: '', status: 'online',
+  cpu: '', memory: '', disk: '', status: 'offline',
   ssh_user: 'root', ssh_password: '', ssh_key: '',
   description: '', groups: [],
 })
@@ -197,7 +235,7 @@ const openDialog = (row) => {
   Object.assign(form, {
     hostname: row?.hostname || '', ip_address: row?.ip_address || '', port: row?.port || 22,
     os_type: row?.os_type || 'Linux', cpu: row?.cpu || '', memory: row?.memory || '',
-    disk: row?.disk || '', status: row?.status || 'online', ssh_user: row?.ssh_user || 'root',
+    disk: row?.disk || '', status: row?.status || 'offline', ssh_user: row?.ssh_user || 'root',
     ssh_password: '', ssh_key: '', description: row?.description || '', groups: row?.groups || [],
   })
   fetchGroups()
@@ -245,6 +283,71 @@ const handleTestSSH = async (row) => {
 
 const openTerminal = (row) => {
   router.push(`/terminal/${row.id}`)
+}
+
+const handleBatchDelete = () => {
+  const count = selectedRows.value.length
+  ElMessageBox.confirm(`确定删除选中的 ${count} 台主机？`, '批量删除', { type: 'warning' })
+    .then(async () => {
+      await batchDeleteHosts(selectedRows.value.map(r => r.id))
+      ElMessage.success(`成功删除 ${count} 台主机`)
+      selectedRows.value = []
+      fetchData()
+    }).catch(() => {})
+}
+
+const handleExport = async () => {
+  try {
+    const res = await exportHosts(selectedRows.value.map(r => r.id))
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'hosts_export.xlsx'
+    a.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  }
+}
+
+const handleImportClick = () => {
+  fileInputRef.value.click()
+}
+
+const handleFileChange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  try {
+    const res = await importHosts(file)
+    const msg = `成功导入 ${res.data.created} 台主机`
+    if (res.data.errors?.length) {
+      ElMessage.warning(`${msg}，${res.data.errors.length} 条错误`)
+    } else {
+      ElMessage.success(msg)
+    }
+    fetchData()
+  } catch (err) {
+    ElMessage.error(err.response?.data?.detail || '导入失败')
+  } finally {
+    fileInputRef.value.value = ''
+  }
+}
+
+const handleDownloadTemplate = async () => {
+  try {
+    const res = await downloadHostTemplate()
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'hosts_import_template.xlsx'
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    ElMessage.error('下载模板失败')
+  }
 }
 
 onMounted(fetchData)

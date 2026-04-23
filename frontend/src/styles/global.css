@@ -26,6 +26,8 @@
 
 * {
   box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html, body {
@@ -189,10 +191,22 @@ html, body {
   color: #000 !important;
 }
 
-/* All el-buttons get rounded */
+/* All el-buttons get rounded + dark theme */
 .el-button {
   border-radius: var(--cp-radius) !important;
   transition: all 0.35s var(--cp-bounce) !important;
+}
+
+.el-button--default {
+  background-color: #120a28 !important;
+  border: 1.5px solid #2a1850 !important;
+  color: #ccc !important;
+}
+
+.el-button--default:hover {
+  border-color: var(--cp-neon-blue) !important;
+  color: var(--cp-neon-blue) !important;
+  background-color: rgba(0, 240, 255, 0.06) !important;
 }
 
 .el-button:active {
@@ -203,7 +217,7 @@ html, body {
 /* ---- Card styling ---- */
 .cp-card {
   background: var(--cp-dark-card) !important;
-  border: 1px solid rgba(0, 240, 255, 0.2) !important;
+  border: 1.5px solid rgba(0, 240, 255, 0.2) !important;
   border-radius: var(--cp-radius-lg) !important;
   position: relative;
   overflow: hidden;
@@ -279,7 +293,7 @@ html, body {
 .el-dialog {
   --el-dialog-bg-color: #0e0822 !important;
   --el-dialog-title-font-size: 18px;
-  border: 1px solid rgba(180, 0, 255, 0.3) !important;
+  border: 1.5px solid rgba(180, 0, 255, 0.3) !important;
   border-radius: var(--cp-radius-lg) !important;
   overflow: hidden;
 }
@@ -292,18 +306,18 @@ html, body {
 
 .el-input__wrapper {
   background-color: #120a28 !important;
-  box-shadow: 0 0 0 1px #2a1850 inset !important;
+  box-shadow: 0 0 0 1.5px #2a1850 inset !important;
   border-radius: var(--cp-radius) !important;
   transition: all 0.3s var(--cp-bounce) !important;
 }
 
 .el-input__wrapper:hover {
-  box-shadow: 0 0 0 1px var(--cp-neon-blue) inset !important;
+  box-shadow: 0 0 0 1.5px var(--cp-neon-blue) inset !important;
   transform: translateY(-1px);
 }
 
 .el-input__wrapper.is-focus {
-  box-shadow: 0 0 0 1px var(--cp-neon-blue) inset, var(--cp-glow-blue) !important;
+  box-shadow: 0 0 0 1.5px var(--cp-neon-blue) inset, var(--cp-glow-blue) !important;
   transform: translateY(-1px);
 }
 
@@ -313,18 +327,33 @@ html, body {
 
 .el-select__wrapper {
   background-color: #120a28 !important;
-  box-shadow: 0 0 0 1px #2a1850 inset !important;
+  box-shadow: 0 0 0 1.5px #2a1850 inset !important;
   border-radius: var(--cp-radius) !important;
   transition: all 0.3s var(--cp-bounce) !important;
 }
 
 .el-select__wrapper:hover {
+  box-shadow: 0 0 0 1.5px var(--cp-neon-blue) inset !important;
   transform: translateY(-1px);
+}
+
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1.5px var(--cp-neon-blue) inset, var(--cp-glow-blue) !important;
+}
+
+.el-select .el-tag {
+  background-color: rgba(0, 240, 255, 0.1) !important;
+  border-color: var(--cp-neon-blue) !important;
+  color: var(--cp-neon-blue) !important;
+}
+
+.el-select .el-tag .el-tag__close {
+  color: var(--cp-neon-blue) !important;
 }
 
 .el-select-dropdown {
   background-color: #120a28 !important;
-  border: 1px solid #2a1850 !important;
+  border: 1.5px solid #2a1850 !important;
   border-radius: var(--cp-radius) !important;
 }
 
@@ -381,6 +410,53 @@ html, body {
 
 .el-tag {
   border-radius: var(--cp-radius-sm) !important;
+  border-width: 1.5px !important;
+}
+
+/* ---- Checkbox dark theme ---- */
+.el-checkbox__inner {
+  background-color: #120a28 !important;
+  border: 1.5px solid #2a1850 !important;
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--cp-neon-blue) !important;
+  border-color: var(--cp-neon-blue) !important;
+}
+
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: var(--cp-neon-blue) !important;
+  border-color: var(--cp-neon-blue) !important;
+}
+
+/* ---- Textarea dark theme ---- */
+.el-textarea__inner {
+  background-color: #120a28 !important;
+  color: #fff !important;
+  border: 1.5px solid #2a1850 !important;
+  border-radius: var(--cp-radius) !important;
+  transition: all 0.3s var(--cp-bounce) !important;
+}
+
+.el-textarea__inner:hover {
+  border-color: var(--cp-neon-blue) !important;
+}
+
+.el-textarea__inner:focus {
+  border-color: var(--cp-neon-blue) !important;
+  box-shadow: var(--cp-glow-blue) !important;
+}
+
+/* ---- Popover dark theme ---- */
+.el-popover.el-popper {
+  background-color: #120a28 !important;
+  border: 1.5px solid #2a1850 !important;
+  color: #fff !important;
+}
+
+.el-popover.el-popper .el-popper__arrow::before {
+  background-color: #120a28 !important;
+  border-color: #2a1850 !important;
 }
 
 .el-menu {
@@ -393,7 +469,7 @@ html, body {
 
 .el-message-box {
   background-color: #0e0822 !important;
-  border: 1px solid rgba(255, 0, 229, 0.3) !important;
+  border: 1.5px solid rgba(255, 0, 229, 0.3) !important;
   border-radius: var(--cp-radius-lg) !important;
 }
 

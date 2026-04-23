@@ -2,7 +2,12 @@
   <div class="page-wrapper">
     <div class="page-header">
       <h2>// HOST GROUP MANAGEMENT</h2>
-      <el-button class="cp-btn" @click="openDialog()">+ NEW GROUP</el-button>
+      <div style="display: flex; gap: 8px;">
+        <el-button class="cp-btn cp-btn-pink" :disabled="!selectedRows.length" @click="handleBatchDelete">
+          批量删除 ({{ selectedRows.length }})
+        </el-button>
+        <el-button class="cp-btn" @click="openDialog()">+ NEW GROUP</el-button>
+      </div>
     </div>
 
     <div class="search-bar">
@@ -16,8 +21,8 @@
       />
     </div>
 
-    <el-table :data="tableData" class="cp-card" stripe>
-      <el-table-column prop="id" label="ID" width="80" />
+    <el-table :data="tableData" class="cp-card" stripe @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="50" />
       <el-table-column prop="name" label="组名" />
       <el-table-column prop="description" label="描述" />
       <el-table-column prop="host_count" label="主机数" width="100" />
@@ -62,7 +67,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getHostGroups, createHostGroup, updateHostGroup, deleteHostGroup } from '@/api/cmdb'
+import { getHostGroups, createHostGroup, updateHostGroup, deleteHostGroup, batchDeleteHostGroups } from '@/api/cmdb'
 
 const tableData = ref([])
 const total = ref(0)
@@ -73,6 +78,11 @@ const isEdit = ref(false)
 const editId = ref(null)
 const formRef = ref(null)
 const submitLoading = ref(false)
+const selectedRows = ref([])
+
+const onSelectionChange = (rows) => {
+  selectedRows.value = rows
+}
 
 const form = reactive({ name: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入组名', trigger: 'blur' }] }
@@ -115,6 +125,17 @@ const handleDelete = (row) => {
     .then(async () => {
       await deleteHostGroup(row.id)
       ElMessage.success('删除成功')
+      fetchData()
+    }).catch(() => {})
+}
+
+const handleBatchDelete = () => {
+  const count = selectedRows.value.length
+  ElMessageBox.confirm(`确定删除选中的 ${count} 个主机组？`, '批量删除', { type: 'warning' })
+    .then(async () => {
+      await batchDeleteHostGroups(selectedRows.value.map(r => r.id))
+      ElMessage.success(`成功删除 ${count} 个主机组`)
+      selectedRows.value = []
       fetchData()
     }).catch(() => {})
 }

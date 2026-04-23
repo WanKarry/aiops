@@ -19,6 +19,11 @@ class SSHConsumer(WebsocketConsumer):
             self.ssh_client.close()
 
     def receive(self, text_data=None, bytes_data=None):
+        if bytes_data:
+            if self.ssh_channel:
+                self.ssh_channel.sendall(bytes_data)
+            return
+
         if text_data:
             data = json.loads(text_data)
             msg_type = data.get('type', 'input')
@@ -33,6 +38,11 @@ class SSHConsumer(WebsocketConsumer):
                     cols = data.get('cols', 80)
                     rows = data.get('rows', 24)
                     self.ssh_channel.resize_pty(width=cols, height=rows)
+            elif msg_type == 'zmodem_binary':
+                if self.ssh_channel:
+                    import base64
+                    raw = base64.b64decode(data.get('data', ''))
+                    self.ssh_channel.sendall(raw)
 
     def _init_ssh(self, data):
         try:
@@ -62,7 +72,6 @@ class SSHConsumer(WebsocketConsumer):
                 term='xterm-256color', width=cols, height=rows
             )
 
-            # Start reading thread
             t = threading.Thread(target=self._read_ssh_output)
             t.daemon = True
             t.start()
@@ -91,10 +100,7 @@ class SSHConsumer(WebsocketConsumer):
                 data = self.ssh_channel.recv(4096)
                 if not data:
                     break
-                self.send(text_data=json.dumps({
-                    'type': 'output',
-                    'data': data.decode('utf-8', errors='replace')
-                }))
+                self.send(bytes_data=data)
         except Exception:
             pass
         finally:
