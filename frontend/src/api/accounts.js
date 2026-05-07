@@ -17,3 +17,14 @@ export const createUserGroup = (data) => request.post('/accounts/usergroups/', d
 export const updateUserGroup = (id, data) => request.patch(`/accounts/usergroups/${id}/`, data)
 export const deleteUserGroup = (id) => request.delete(`/accounts/usergroups/${id}/`)
 export const batchDeleteUserGroups = (ids) => request.post('/accounts/usergroups/batch-delete/', { ids })
+
+// Roles
+export const getRoles = (params) => request.get('/accounts/roles/', { params })
+export const getAllRoles = () => request.get('/accounts/roles/all/')
+export const createRole = (data) => request.post('/accounts/roles/', data)
+export const updateRole = (id, data) => request.patch(`/accounts/roles/${id}/`, data)
+export const deleteRole = (id) => request.delete(`/accounts/roles/${id}/`)
+export const batchDeleteRoles = (ids) => request.post('/accounts/roles/batch-delete/', { ids })
+
+// Permissions
+export const getAllPermissions = () => request.get('/accounts/permissions/')

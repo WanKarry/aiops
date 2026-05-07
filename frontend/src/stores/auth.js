@@ -1,10 +1,18 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { getProfile } from '@/api/accounts'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const isLoggedIn = ref(!!localStorage.getItem('access_token'))
+
+  const permissions = computed(() => user.value?.permissions || [])
+
+  const hasPerm = (key) => {
+    if (!user.value) return false
+    if (user.value.is_superuser) return true
+    return permissions.value.includes(key)
+  }
 
   const setTokens = (access, refresh) => {
     localStorage.setItem('access_token', access)
@@ -28,5 +36,5 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn.value = false
   }
 
-  return { user, isLoggedIn, setTokens, fetchProfile, logout }
+  return { user, isLoggedIn, permissions, hasPerm, setTokens, fetchProfile, logout }
 })

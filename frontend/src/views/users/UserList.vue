@@ -58,6 +58,12 @@
           </div>
         </template>
       </el-table-column>
+      <el-table-column label="角色" width="120">
+        <template #default="{ row }">
+          <el-tag v-if="row.role_name" size="small" style="background: transparent; border: 1.5px solid var(--cp-neon-blue); color: var(--cp-neon-blue);">{{ row.role_name }}</el-tag>
+          <span v-else style="color: #666;">-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.is_active ? 'success' : 'danger'" size="small">
@@ -101,6 +107,11 @@
         <el-form-item label="密码" :prop="isEdit ? '' : 'password'">
           <el-input v-model="form.password" type="password" show-password :placeholder="isEdit ? '留空则不修改' : ''" />
         </el-form-item>
+        <el-form-item label="角色">
+          <el-select v-model="form.role" placeholder="选择角色（可选）" style="width: 100%;" clearable>
+            <el-option v-for="r in allRoles" :key="r.id" :label="r.name" :value="r.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="用户组">
           <el-select v-model="form.groups_custom" multiple placeholder="选择用户组" style="width: 100%;">
             <el-option v-for="g in allGroups" :key="g.id" :label="g.name" :value="g.id" />
@@ -121,7 +132,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getUsers, createUser, updateUser, deleteUser, batchDeleteUsers, getAllUserGroups } from '@/api/accounts'
+import { getUsers, createUser, updateUser, deleteUser, batchDeleteUsers, getAllUserGroups, getAllRoles } from '@/api/accounts'
 
 const tableData = ref([])
 const total = ref(0)
@@ -133,6 +144,7 @@ const editId = ref(null)
 const formRef = ref(null)
 const submitLoading = ref(false)
 const allGroups = ref([])
+const allRoles = ref([])
 const selectedRows = ref([])
 
 const onSelectionChange = (rows) => {
@@ -140,7 +152,7 @@ const onSelectionChange = (rows) => {
 }
 
 const form = reactive({
-  username: '', email: '', phone: '', password: '', groups_custom: [], is_active: true,
+  username: '', email: '', phone: '', password: '', groups_custom: [], role: null, is_active: true,
 })
 
 const rules = {
@@ -162,6 +174,11 @@ const fetchGroups = async () => {
   allGroups.value = res.data
 }
 
+const fetchRoles = async () => {
+  const res = await getAllRoles()
+  allRoles.value = res.data
+}
+
 const openDialog = (row) => {
   isEdit.value = !!row
   editId.value = row?.id || null
@@ -171,9 +188,11 @@ const openDialog = (row) => {
     phone: row?.phone || '',
     password: '',
     groups_custom: row?.groups_custom || [],
+    role: row?.role || null,
     is_active: row?.is_active ?? true,
   })
   fetchGroups()
+  fetchRoles()
   dialogVisible.value = true
 }
 

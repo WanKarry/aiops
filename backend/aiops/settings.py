@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.cmdb',
     'apps.terminal',
+    'apps.ansible_mgmt',
 ]
 
 MIDDLEWARE = [

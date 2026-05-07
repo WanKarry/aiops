@@ -6,4 +6,5 @@ urlpatterns = [
     path('api/accounts/', include('apps.accounts.urls')),
     path('api/cmdb/', include('apps.cmdb.urls')),
     path('api/terminal/', include('apps.terminal.urls')),
+    path('api/ansible/', include('apps.ansible_mgmt.urls')),
 ]

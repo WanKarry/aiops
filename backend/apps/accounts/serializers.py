@@ -1,8 +1,20 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .models import UserGroup
+from .models import UserGroup, Role
 
 User = get_user_model()
+
+
+class RoleSerializer(serializers.ModelSerializer):
+    user_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Role
+        fields = ['id', 'name', 'permissions', 'description', 'user_count', 'created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at']
+
+    def get_user_count(self, obj):
+        return obj.users.count()
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -28,17 +40,23 @@ class UserSerializer(serializers.ModelSerializer):
         queryset=UserGroup.objects.all(), many=True, required=False
     )
     groups_custom_names = serializers.SerializerMethodField()
+    role_name = serializers.CharField(source='role.name', read_only=True, default='')
+    permissions = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'phone', 'is_active', 'is_superuser',
-            'groups_custom', 'groups_custom_names', 'created_at', 'updated_at',
+            'groups_custom', 'groups_custom_names', 'role', 'role_name',
+            'permissions', 'created_at', 'updated_at',
         ]
         read_only_fields = ['created_at', 'updated_at']
 
     def get_groups_custom_names(self, obj):
         return [g.name for g in obj.groups_custom.all()]
+
+    def get_permissions(self, obj):
+        return obj.get_permissions()
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -51,7 +69,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'phone', 'password',
-            'is_active', 'is_superuser', 'groups_custom',
+            'is_active', 'is_superuser', 'groups_custom', 'role',
         ]
 
     def create(self, validated_data):
@@ -75,7 +93,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'phone', 'password',
-            'is_active', 'is_superuser', 'groups_custom',
+            'is_active', 'is_superuser', 'groups_custom', 'role',
         ]
 
     def update(self, instance, validated_data):

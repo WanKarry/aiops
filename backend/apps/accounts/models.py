@@ -2,6 +2,45 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
+# 平台所有可分配权限定义
+ALL_PERMISSIONS = {
+    'user_view':       '用户管理 - 查看',
+    'user_edit':       '用户管理 - 编辑',
+    'user_delete':     '用户管理 - 删除',
+    'usergroup_view':  '用户组 - 查看',
+    'usergroup_edit':  '用户组 - 编辑',
+    'usergroup_delete': '用户组 - 删除',
+    'role_view':       '角色管理 - 查看',
+    'role_edit':       '角色管理 - 编辑',
+    'role_delete':     '角色管理 - 删除',
+    'cmdb_view':       'CMDB - 查看',
+    'cmdb_edit':       'CMDB - 编辑',
+    'cmdb_delete':     'CMDB - 删除',
+    'terminal_use':    'SSH终端 - 使用',
+    'ansible_view':    'Ansible - 查看',
+    'ansible_edit':    'Ansible - 编辑',
+    'ansible_delete':  'Ansible - 删除',
+    'ansible_execute': 'Ansible - 执行',
+}
+
+
+class Role(models.Model):
+    name = models.CharField('角色名称', max_length=128, unique=True)
+    permissions = models.JSONField('权限列表', default=list, blank=True,
+                                   help_text='权限key列表，如 ["user_view","cmdb_edit"]')
+    description = models.TextField('描述', blank=True, default='')
+    created_at = models.DateTimeField('创建时间', auto_now_add=True)
+    updated_at = models.DateTimeField('更新时间', auto_now=True)
+
+    class Meta:
+        db_table = 'role'
+        verbose_name = '角色'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+
 class UserGroup(models.Model):
     name = models.CharField('组名', max_length=128, unique=True)
     description = models.TextField('描述', blank=True, default='')
@@ -24,6 +63,10 @@ class User(AbstractUser):
     groups_custom = models.ManyToManyField(
         UserGroup, verbose_name='所属用户组', blank=True, related_name='users'
     )
+    role = models.ForeignKey(
+        Role, verbose_name='角色', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='users'
+    )
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('更新时间', auto_now=True)
 
@@ -35,3 +78,16 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+    def get_permissions(self):
+        """返回用户的权限列表。超级管理员拥有所有权限。"""
+        if self.is_superuser:
+            return list(ALL_PERMISSIONS.keys())
+        if self.role:
+            return self.role.permissions or []
+        return []
+
+    def has_perm_key(self, perm_key):
+        if self.is_superuser:
+            return True
+        return perm_key in self.get_permissions()

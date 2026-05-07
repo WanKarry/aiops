@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser
+from apps.accounts.permissions import RBACPermission
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -39,7 +40,13 @@ def _build_excel_response(wb, filename):
 class HostViewSet(viewsets.ModelViewSet):
     queryset = Host.objects.all()
     serializer_class = HostSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, RBACPermission]
+    rbac_perms = {
+        'list': 'cmdb_view', 'retrieve': 'cmdb_view',
+        'create': 'cmdb_edit', 'update': 'cmdb_edit', 'partial_update': 'cmdb_edit',
+        'destroy': 'cmdb_delete', 'batch_delete': 'cmdb_delete',
+        'import_hosts': 'cmdb_edit', 'export': 'cmdb_view',
+    }
 
     def get_queryset(self):
         qs = Host.objects.all()
@@ -202,7 +209,12 @@ class HostViewSet(viewsets.ModelViewSet):
 class HostGroupViewSet(viewsets.ModelViewSet):
     queryset = HostGroup.objects.all()
     serializer_class = HostGroupSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, RBACPermission]
+    rbac_perms = {
+        'list': 'cmdb_view', 'retrieve': 'cmdb_view',
+        'create': 'cmdb_edit', 'update': 'cmdb_edit', 'partial_update': 'cmdb_edit',
+        'destroy': 'cmdb_delete', 'batch_delete': 'cmdb_delete',
+    }
 
     def get_queryset(self):
         qs = HostGroup.objects.all()

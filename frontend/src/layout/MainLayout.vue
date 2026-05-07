@@ -15,22 +15,26 @@
         router
         class="cyber-menu"
       >
-        <el-sub-menu index="user-mgmt">
+        <el-sub-menu v-if="hasPerm('user_view') || hasPerm('usergroup_view') || hasPerm('role_view')" index="user-mgmt">
           <template #title>
             <el-icon><User /></el-icon>
             <span>用户管理</span>
           </template>
-          <el-menu-item index="/users">
+          <el-menu-item v-if="hasPerm('user_view')" index="/users">
             <el-icon><UserFilled /></el-icon>
             <span>用户管理</span>
           </el-menu-item>
-          <el-menu-item index="/usergroups">
+          <el-menu-item v-if="hasPerm('usergroup_view')" index="/usergroups">
             <el-icon><Avatar /></el-icon>
             <span>用户组管理</span>
           </el-menu-item>
+          <el-menu-item v-if="hasPerm('role_view')" index="/roles">
+            <el-icon><Lock /></el-icon>
+            <span>角色管理</span>
+          </el-menu-item>
         </el-sub-menu>
 
-        <el-sub-menu index="cmdb-mgmt">
+        <el-sub-menu v-if="hasPerm('cmdb_view')" index="cmdb-mgmt">
           <template #title>
             <el-icon><Monitor /></el-icon>
             <span>CMDB资产管理</span>
@@ -45,10 +49,41 @@
           </el-menu-item>
         </el-sub-menu>
 
-        <el-menu-item index="/terminal">
+        <el-menu-item v-if="hasPerm('terminal_use')" index="/terminal">
           <el-icon><Promotion /></el-icon>
           <span>SSH终端</span>
         </el-menu-item>
+
+        <el-sub-menu v-if="hasPerm('ansible_view')" index="ansible-mgmt">
+          <template #title>
+            <el-icon><Setting /></el-icon>
+            <span>Ansible管理</span>
+          </template>
+          <el-menu-item index="/ansible/hosts">
+            <el-icon><Connection /></el-icon>
+            <span>Ansible节点</span>
+          </el-menu-item>
+          <el-menu-item index="/ansible/credentials">
+            <el-icon><Key /></el-icon>
+            <span>凭据管理</span>
+          </el-menu-item>
+          <el-menu-item index="/ansible/inventories">
+            <el-icon><Document /></el-icon>
+            <span>主机清单</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('ansible_execute')" index="/ansible/adhoc">
+            <el-icon><Cpu /></el-icon>
+            <span>Ad-Hoc执行</span>
+          </el-menu-item>
+          <el-menu-item index="/ansible/playbooks">
+            <el-icon><Notebook /></el-icon>
+            <span>Playbook管理</span>
+          </el-menu-item>
+          <el-menu-item index="/ansible/history">
+            <el-icon><Timer /></el-icon>
+            <span>执行历史</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
 
@@ -93,6 +128,7 @@ import { useFloatingOrbs } from '@/composables/useFloatingOrbs'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const hasPerm = authStore.hasPerm
 const isCollapse = ref(false)
 const contentRef = ref(null)
 useFloatingOrbs(contentRef)
