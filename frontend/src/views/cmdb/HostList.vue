@@ -184,27 +184,21 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getHosts, createHost, updateHost, deleteHost, batchDeleteHosts, exportHosts, importHosts, downloadHostTemplate, getAllHostGroups, testSSH } from '@/api/cmdb'
+import { ElMessage } from 'element-plus'
+import { hostApi, hostGroupApi, exportHosts, importHosts, downloadHostTemplate, testSSH } from '@/api/cmdb'
+import { useCrudTable } from '@/composables/useCrudTable'
 
 const router = useRouter()
-const tableData = ref([])
-const total = ref(0)
-const page = ref(1)
-const searchText = ref('')
 const statusFilter = ref('')
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
 const fileInputRef = ref(null)
-const submitLoading = ref(false)
 const allGroups = ref([])
-const selectedRows = ref([])
 
-const onSelectionChange = (rows) => {
-  selectedRows.value = rows
-}
+const crud = useCrudTable(hostApi, {
+  itemLabel: '主机',
+  labelField: 'hostname',
+  extraParams: () => ({ status: statusFilter.value }),
+})
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({
   hostname: '', ip_address: '', port: 22, os_type: 'Linux',
@@ -218,59 +212,27 @@ const rules = {
   ip_address: [{ required: true, message: '请输入IP地址', trigger: 'blur' }],
 }
 
-const fetchData = async () => {
-  const res = await getHosts({ page: page.value, search: searchText.value, status: statusFilter.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
-const fetchGroups = async () => {
-  const res = await getAllHostGroups()
-  allGroups.value = res.data
-}
-
-const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
+const openDialog = async (row) => {
   Object.assign(form, {
     hostname: row?.hostname || '', ip_address: row?.ip_address || '', port: row?.port || 22,
     os_type: row?.os_type || 'Linux', cpu: row?.cpu || '', memory: row?.memory || '',
     disk: row?.disk || '', status: row?.status || 'offline', ssh_user: row?.ssh_user || 'root',
     ssh_password: '', ssh_key: '', description: row?.description || '', groups: row?.groups || [],
   })
-  fetchGroups()
-  dialogVisible.value = true
+  const res = await hostGroupApi.all()
+  allGroups.value = res.data
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    const data = { ...form }
-    if (isEdit.value) {
+const handleSubmit = () => crud.handleSubmit(form, {
+  transformData: (data) => {
+    if (crud.isEdit.value) {
       if (!data.ssh_password) delete data.ssh_password
       if (!data.ssh_key) delete data.ssh_key
-      await updateHost(editId.value, data)
-      ElMessage.success('更新成功')
-    } else {
-      await createHost(data)
-      ElMessage.success('创建成功')
     }
-    dialogVisible.value = false
-    fetchData()
-  } finally {
-    submitLoading.value = false
-  }
-}
-
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除主机 "${row.hostname}" ?`, '确认删除', { type: 'warning' })
-    .then(async () => {
-      await deleteHost(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    }).catch(() => {})
-}
+    return data
+  },
+})
 
 const handleTestSSH = async (row) => {
   try {
@@ -283,17 +245,6 @@ const handleTestSSH = async (row) => {
 
 const openTerminal = (row) => {
   router.push(`/terminal/${row.id}`)
-}
-
-const handleBatchDelete = () => {
-  const count = selectedRows.value.length
-  ElMessageBox.confirm(`确定删除选中的 ${count} 台主机？`, '批量删除', { type: 'warning' })
-    .then(async () => {
-      await batchDeleteHosts(selectedRows.value.map(r => r.id))
-      ElMessage.success(`成功删除 ${count} 台主机`)
-      selectedRows.value = []
-      fetchData()
-    }).catch(() => {})
 }
 
 const handleExport = async () => {

@@ -84,6 +84,51 @@
             <span>执行历史</span>
           </el-menu-item>
         </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('db_view') || hasPerm('sql_audit_view')" index="db-mgmt">
+          <template #title>
+            <el-icon><Memo /></el-icon>
+            <span>数据库管理</span>
+          </template>
+          <el-menu-item v-if="hasPerm('db_view')" index="/database/instances">
+            <el-icon><Memo /></el-icon>
+            <span>数据库实例</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('sql_audit_view')" index="/database/sql-audit">
+            <el-icon><Document /></el-icon>
+            <span>SQL审核</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('gitlab_view')" index="gitlab-mgmt">
+          <template #title>
+            <el-icon><Coin /></el-icon>
+            <span>GitLab管理</span>
+          </template>
+          <el-menu-item index="/gitlab/projects">
+            <el-icon><Files /></el-icon>
+            <span>项目管理</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('gitlab_edit')" index="/gitlab/settings">
+            <el-icon><Setting /></el-icon>
+            <span>GitLab配置</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('jenkins_view')" index="jenkins-mgmt">
+          <template #title>
+            <el-icon><Cpu /></el-icon>
+            <span>Jenkins管理</span>
+          </template>
+          <el-menu-item index="/jenkins/jobs">
+            <el-icon><DataBoard /></el-icon>
+            <span>项目列表</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('jenkins_edit')" index="/jenkins/settings">
+            <el-icon><Setting /></el-icon>
+            <span>Jenkins配置</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
 
@@ -222,9 +267,9 @@ const handleLogout = () => {
 
 .user-name {
   font-family: var(--cp-font-title);
-  font-weight: 500;
-  font-size: 14px;
-  letter-spacing: 2px;
+  font-weight: 550;
+  font-size: 16px;
+  letter-spacing: 1px;
 }
 
 .layout-content {
@@ -242,10 +287,10 @@ const handleLogout = () => {
   right: 0;
   bottom: 0;
   background-image:
-    linear-gradient(rgba(0, 240, 255, 0.10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 0, 229, 0.08) 1px, transparent 1px);
+    linear-gradient(rgba(0, 240, 255, 0.15) 1px, transparent 2px),
+    linear-gradient(90deg, rgba(255, 0, 229, 0.12) 1px, transparent 2px);
   background-size: 40px 40px;
-  animation: gridPulse 3s ease-in-out infinite;
+  animation: gridPulse 4s ease-in-out infinite;
   pointer-events: none;
   z-index: 0;
 }

@@ -66,70 +66,32 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getCredentials, createCredential, updateCredential, deleteCredential, batchDeleteCredentials } from '@/api/ansible'
+import { reactive, onMounted } from 'vue'
+import { credentialApi } from '@/api/ansible'
+import { useCrudTable } from '@/composables/useCrudTable'
 
-const searchText = ref('')
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-const onSelectionChange = (rows) => { selectedRows.value = rows }
+const crud = useCrudTable(credentialApi, { itemLabel: '凭据' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({ name: '', credential_type: 'password', username: 'root', password: '', private_key: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入名称', trigger: 'blur' }] }
 
-const fetchData = async () => {
-  const res = await getCredentials({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, {
     name: row?.name || '', credential_type: row?.credential_type || 'password',
     username: row?.username || 'root', password: '', private_key: '',
     description: row?.description || '',
   })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    const data = { ...form }
-    if (isEdit.value && !data.password) delete data.password
-    if (isEdit.value && !data.private_key) delete data.private_key
-    if (isEdit.value) await updateCredential(editId.value, data)
-    else await createCredential(data)
-    ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-    dialogVisible.value = false
-    fetchData()
-  } finally { submitLoading.value = false }
-}
-
-const handleDelete = async (row) => {
-  await ElMessageBox.confirm(`确认删除 ${row.name}？`, '删除确认', { type: 'warning' })
-  await deleteCredential(row.id)
-  ElMessage.success('删除成功')
-  fetchData()
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 项？`, '批量删除', { type: 'warning' })
-  await batchDeleteCredentials(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
-}
+const handleSubmit = () => crud.handleSubmit(form, {
+  transformData: (data) => {
+    if (crud.isEdit.value && !data.password) delete data.password
+    if (crud.isEdit.value && !data.private_key) delete data.private_key
+    return data
+  },
+})
 
 onMounted(fetchData)
 </script>

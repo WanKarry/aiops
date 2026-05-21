@@ -66,25 +66,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  getAnsibleHosts, createAnsibleHost, updateAnsibleHost,
-  deleteAnsibleHost, testAnsibleHost, batchDeleteAnsibleHosts,
-} from '@/api/ansible'
+import { reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { ansibleHostApi, testAnsibleHost } from '@/api/ansible'
+import { useCrudTable } from '@/composables/useCrudTable'
 
-const searchText = ref('')
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-
-const onSelectionChange = (rows) => { selectedRows.value = rows }
+const crud = useCrudTable(ansibleHostApi, { itemLabel: 'Ansible节点' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({
   name: '', ip_address: '', port: 22, ssh_user: 'root',
@@ -97,15 +85,7 @@ const rules = {
   ip_address: [{ required: true, message: '请输入IP地址', trigger: 'blur' }],
 }
 
-const fetchData = async () => {
-  const res = await getAnsibleHosts({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, {
     name: row?.name || '', ip_address: row?.ip_address || '', port: row?.port || 22,
     ssh_user: row?.ssh_user || 'root', ssh_password: '', ssh_key: '',
@@ -113,37 +93,16 @@ const openDialog = (row) => {
     playbook_path: row?.playbook_path || '/usr/bin/ansible-playbook',
     description: row?.description || '',
   })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    const data = { ...form }
-    if (isEdit.value && !data.ssh_password) delete data.ssh_password
-    if (isEdit.value && !data.ssh_key) delete data.ssh_key
-    if (isEdit.value) await updateAnsibleHost(editId.value, data)
-    else await createAnsibleHost(data)
-    ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-    dialogVisible.value = false
-    fetchData()
-  } finally { submitLoading.value = false }
-}
-
-const handleDelete = async (row) => {
-  await ElMessageBox.confirm(`确认删除 ${row.name}？`, '删除确认', { type: 'warning' })
-  await deleteAnsibleHost(row.id)
-  ElMessage.success('删除成功')
-  fetchData()
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 项？`, '批量删除', { type: 'warning' })
-  await batchDeleteAnsibleHosts(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
-}
+const handleSubmit = () => crud.handleSubmit(form, {
+  transformData: (data) => {
+    if (crud.isEdit.value && !data.ssh_password) delete data.ssh_password
+    if (crud.isEdit.value && !data.ssh_key) delete data.ssh_key
+    return data
+  },
+})
 
 const handleTest = async (row) => {
   try {

@@ -103,25 +103,13 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  getInventories, createInventory, updateInventory, deleteInventory,
-  batchDeleteInventories, syncInventory, generateInventoryFromCMDB,
-  getAllAnsibleHosts,
-} from '@/api/ansible'
-import { getAllHostGroups } from '@/api/cmdb'
+import { ElMessage } from 'element-plus'
+import { inventoryApi, ansibleHostApi, syncInventory, generateInventoryFromCMDB } from '@/api/ansible'
+import { hostGroupApi } from '@/api/cmdb'
+import { useCrudTable } from '@/composables/useCrudTable'
 
-const searchText = ref('')
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-const onSelectionChange = (rows) => { selectedRows.value = rows }
+const crud = useCrudTable(inventoryApi, { itemLabel: '清单' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const viewDialogVisible = ref(false)
 const viewContent = ref('')
@@ -141,47 +129,15 @@ const allCmdbGroups = ref([])
 const form = reactive({ name: '', source_type: 'manual', content: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入名称', trigger: 'blur' }] }
 
-const fetchData = async () => {
-  const res = await getInventories({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, {
     name: row?.name || '', source_type: row?.source_type || 'manual',
     content: row?.content || '', description: row?.description || '',
   })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    if (isEdit.value) await updateInventory(editId.value, { ...form })
-    else await createInventory({ ...form })
-    ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-    dialogVisible.value = false
-    fetchData()
-  } finally { submitLoading.value = false }
-}
-
-const handleDelete = async (row) => {
-  await ElMessageBox.confirm(`确认删除 ${row.name}？`, '删除确认', { type: 'warning' })
-  await deleteInventory(row.id)
-  ElMessage.success('删除成功')
-  fetchData()
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 项？`, '批量删除', { type: 'warning' })
-  await batchDeleteInventories(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
-}
+const handleSubmit = () => crud.handleSubmit(form)
 
 const openViewDialog = (row) => {
   viewContent.value = row.content || '(空)'
@@ -191,7 +147,7 @@ const openViewDialog = (row) => {
 const openSyncDialog = async (row) => {
   syncInventoryId.value = row.id
   syncAnsibleHostId.value = row.ansible_host || null
-  const res = await getAllAnsibleHosts()
+  const res = await ansibleHostApi.all()
   allAnsibleHosts.value = res.data
   syncDialogVisible.value = true
 }
@@ -223,7 +179,7 @@ const handleGenerateFromCMDB = async () => {
 
 onMounted(async () => {
   fetchData()
-  try { const res = await getAllHostGroups(); allCmdbGroups.value = res.data } catch {}
+  try { const res = await hostGroupApi.all(); allCmdbGroups.value = res.data } catch {}
 })
 </script>
 

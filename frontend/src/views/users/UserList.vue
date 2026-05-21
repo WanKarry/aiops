@@ -131,25 +131,15 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getUsers, createUser, updateUser, deleteUser, batchDeleteUsers, getAllUserGroups, getAllRoles } from '@/api/accounts'
+import { userApi, userGroupApi, roleApi } from '@/api/accounts'
+import { useCrudTable } from '@/composables/useCrudTable'
+import { formatTime } from '@/utils/formatters'
 
-const tableData = ref([])
-const total = ref(0)
-const page = ref(1)
-const searchText = ref('')
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
+const crud = useCrudTable(userApi, { itemLabel: '用户', labelField: 'username' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
+
 const allGroups = ref([])
 const allRoles = ref([])
-const selectedRows = ref([])
-
-const onSelectionChange = (rows) => {
-  selectedRows.value = rows
-}
 
 const form = reactive({
   username: '', email: '', phone: '', password: '', groups_custom: [], role: null, is_active: true,
@@ -161,27 +151,7 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }
 
-const formatTime = (t) => t ? new Date(t).toLocaleString('zh-CN') : ''
-
-const fetchData = async () => {
-  const res = await getUsers({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
-const fetchGroups = async () => {
-  const res = await getAllUserGroups()
-  allGroups.value = res.data
-}
-
-const fetchRoles = async () => {
-  const res = await getAllRoles()
-  allRoles.value = res.data
-}
-
-const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
+const openDialog = async (row) => {
   Object.assign(form, {
     username: row?.username || '',
     email: row?.email || '',
@@ -191,50 +161,18 @@ const openDialog = (row) => {
     role: row?.role || null,
     is_active: row?.is_active ?? true,
   })
-  fetchGroups()
-  fetchRoles()
-  dialogVisible.value = true
+  const [g, r] = await Promise.all([userGroupApi.all(), roleApi.all()])
+  allGroups.value = g.data
+  allRoles.value = r.data
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    const data = { ...form }
-    if (isEdit.value && !data.password) delete data.password
-    if (isEdit.value) {
-      await updateUser(editId.value, data)
-      ElMessage.success('更新成功')
-    } else {
-      await createUser(data)
-      ElMessage.success('创建成功')
-    }
-    dialogVisible.value = false
-    fetchData()
-  } finally {
-    submitLoading.value = false
-  }
-}
-
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除用户 "${row.username}" ?`, '确认删除', { type: 'warning' })
-    .then(async () => {
-      await deleteUser(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    }).catch(() => {})
-}
-
-const handleBatchDelete = () => {
-  const count = selectedRows.value.length
-  ElMessageBox.confirm(`确定删除选中的 ${count} 个用户？`, '批量删除', { type: 'warning' })
-    .then(async () => {
-      await batchDeleteUsers(selectedRows.value.map(r => r.id))
-      ElMessage.success(`成功删除 ${count} 个用户`)
-      selectedRows.value = []
-      fetchData()
-    }).catch(() => {})
-}
+const handleSubmit = () => crud.handleSubmit(form, {
+  transformData: (data) => {
+    if (crud.isEdit.value && !data.password) delete data.password
+    return data
+  },
+})
 
 onMounted(fetchData)
 </script>

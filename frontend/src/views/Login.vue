@@ -99,22 +99,22 @@ const handleLogin = async () => {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 240, 255, 0.10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 0, 229, 0.08) 1px, transparent 1px);
+    linear-gradient(rgba(0, 240, 255, 0.15) 1px, transparent 2px),
+    linear-gradient(90deg, rgba(255, 0, 229, 0.12) 1px, transparent 2px);
   background-size: 40px 40px;
-  animation: gridPulse 3s ease-in-out infinite;
+  animation: gridPulse 4s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes gridPulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 2; }
 }
 
 .scanline {
   position: absolute;
   width: 100%;
-  height: 4px;
+  height: 8px;
   background: rgba(0, 240, 255, 0.08);
   animation: scanline 4s linear infinite;
   pointer-events: none;
@@ -124,7 +124,7 @@ const handleLogin = async () => {
 .login-card {
   width: 420px;
   padding: 50px 40px;
-  background: rgba(14, 8, 34, 0.85);
+  background: rgba(6, 3, 16, 0.5);
   backdrop-filter: blur(16px);
   border: 1.5px solid rgba(0, 240, 255, 0.25);
   border-radius: var(--cp-radius-lg);
@@ -140,7 +140,7 @@ const handleLogin = async () => {
   left: -4px;
   right: -4px;
   bottom: -4px;
-  background: linear-gradient(45deg, var(--cp-neon-blue), var(--cp-neon-pink), var(--cp-neon-purple), var(--cp-neon-blue));
+  background: linear-gradient(45deg, rgba(0,240,255,0.5), rgba(255,0,229,0.4), rgba(180,0,255,0.4), rgba(0,240,255,0.5));
   z-index: -1;
   filter: blur(30px);
   opacity: 0.2;

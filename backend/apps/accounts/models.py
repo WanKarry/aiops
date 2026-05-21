@@ -21,6 +21,18 @@ ALL_PERMISSIONS = {
     'ansible_edit':    'Ansible - 编辑',
     'ansible_delete':  'Ansible - 删除',
     'ansible_execute': 'Ansible - 执行',
+    'gitlab_view':     'GitLab - 查看',
+    'gitlab_edit':     'GitLab - 编辑',
+    'db_view':         '数据库 - 查看',
+    'db_edit':         '数据库 - 编辑',
+    'db_admin':        '数据库 - 管理(启停)',
+    'sql_audit_view':    'SQL审核 - 查看',
+    'sql_audit_submit':  'SQL审核 - 提交',
+    'sql_audit_review':  'SQL审核 - 审核',
+    'sql_audit_execute': 'SQL审核 - 执行',
+    'jenkins_view':      'Jenkins - 查看',
+    'jenkins_edit':      'Jenkins - 编辑',
+    'jenkins_execute':   'Jenkins - 执行构建',
 }
 
 

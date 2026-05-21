@@ -16,8 +16,8 @@
   --cp-glow-blue: 0 0 10px #00F0FF, 0 0 20px #00F0FF44;
   --cp-glow-pink: 0 0 10px #FF00E5, 0 0 20px #FF00E544;
   --cp-glow-purple: 0 0 10px #B400FF, 0 0 20px #B400FF44;
-  --cp-font-title: 'Audiowide', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --cp-font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --cp-font-title: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --cp-font-body: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --cp-radius-sm: 6px;
   --cp-radius: 10px;
   --cp-radius-lg: 14px;
@@ -47,8 +47,8 @@ html, body {
 }
 
 @keyframes gridPulse {
-  0%, 100% { opacity: 0.06; }
-  50% { opacity: 0.14; }
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
 }
 
 .cyber-bg {
@@ -156,8 +156,8 @@ html, body {
 }
 
 .cp-btn:hover {
-  transform: scale(1.08) translateY(-1px) !important;
-  box-shadow: var(--cp-glow-blue), 0 4px 15px rgba(0, 240, 255, 0.25) !important;
+  transform: scale(1.04) !important;
+  box-shadow: 0 0 6px rgba(0, 240, 255, 0.5), 0 0 12px rgba(0, 240, 255, 0.15) !important;
   background: var(--cp-neon-blue) !important;
   color: #000 !important;
 }
@@ -174,7 +174,7 @@ html, body {
 }
 
 .cp-btn-pink:hover {
-  box-shadow: var(--cp-glow-pink), 0 4px 15px rgba(255, 0, 229, 0.25) !important;
+  box-shadow: 0 0 6px rgba(255, 0, 229, 0.5), 0 0 12px rgba(255, 0, 229, 0.15) !important;
   background: var(--cp-neon-pink) !important;
   color: #000 !important;
 }
@@ -186,7 +186,7 @@ html, body {
 }
 
 .cp-btn-purple:hover {
-  box-shadow: var(--cp-glow-purple), 0 4px 15px rgba(180, 0, 255, 0.25) !important;
+  box-shadow: 0 0 6px rgba(180, 0, 255, 0.5), 0 0 12px rgba(180, 0, 255, 0.15) !important;
   background: var(--cp-neon-purple) !important;
   color: #000 !important;
 }
@@ -251,6 +251,8 @@ html, body {
 
 .el-table__body tr.el-table__row td.el-table__cell {
   background: transparent !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
 }
 
 .el-table__body tr.el-table__row:hover td.el-table__cell {
@@ -367,21 +369,58 @@ html, body {
 
 .el-pagination {
   --el-pagination-bg-color: transparent !important;
-  --el-pagination-text-color: #fff !important;
+  --el-pagination-text-color: rgba(0, 240, 255, 0.85) !important;
   --el-pagination-button-bg-color: #120a28 !important;
-  --el-pagination-button-color: #fff !important;
+  --el-pagination-button-color: var(--cp-neon-blue) !important;
   --el-pagination-hover-color: var(--cp-neon-blue) !important;
 }
 
-.el-pagination button,
-.el-pager li {
+.el-pagination .el-pagination__total {
+  color: var(--cp-neon-blue) !important;
+  font-weight: 550 !important;
+  letter-spacing: 1px;
+}
+
+.el-pagination button {
+  background-color: #120a28 !important;
+  color: var(--cp-neon-blue) !important;
+  border: 2px solid #2a1850 !important;
   border-radius: var(--cp-radius-sm) !important;
   transition: all 0.3s var(--cp-bounce) !important;
 }
 
-.el-pager li:hover,
+.el-pagination button:hover {
+  border-color: var(--cp-neon-blue) !important;
+  box-shadow: 0 0 6px rgba(0, 240, 255, 0.3);
+}
+
+.el-pagination button:disabled {
+  color: #444 !important;
+  border-color: #1e1040 !important;
+  box-shadow: none !important;
+}
+
+.el-pager li {
+  background-color: #120a28 !important;
+  color: #ccc !important;
+  border: 2px solid #2a1850 !important;
+  border-radius: var(--cp-radius-sm) !important;
+  transition: all 0.3s var(--cp-bounce) !important;
+}
+
+.el-pager li:hover {
+  color: var(--cp-neon-blue) !important;
+  border-color: var(--cp-neon-blue) !important;
+  transform: scale(1) !important;
+}
+
 .el-pager li.is-active {
-  transform: scale(1.1) !important;
+  background-color: rgba(0, 240, 255, 0.15) !important;
+  color: var(--cp-neon-blue) !important;
+  border-color: var(--cp-neon-blue) !important;
+  font-weight: 700 !important;
+  transform: scale(1) !important;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
 }
 
 .el-switch {
@@ -447,6 +486,40 @@ html, body {
   box-shadow: var(--cp-glow-blue) !important;
 }
 
+/* ---- Select dropdown popper dark theme ---- */
+.el-popper.is-light {
+  background: #120a28 !important;
+  border: 1.5px solid #2a1850 !important;
+  border-radius: var(--cp-radius) !important;
+  padding: 0 !important;
+}
+
+.el-popper.is-light .el-popper__arrow::before {
+  background: #120a28 !important;
+  border-color: #2a1850 !important;
+}
+
+/* ---- Textarea wrapper: remove outer white border ---- */
+.el-textarea {
+  --el-input-bg-color: #120a28 !important;
+}
+
+.el-textarea__inner {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ---- Input-number: hide +/- buttons ---- */
+.el-input-number .el-input-number__decrease,
+.el-input-number .el-input-number__increase {
+  display: none !important;
+}
+
+.el-input-number .el-input__wrapper {
+  padding-left: 11px !important;
+  padding-right: 11px !important;
+}
+
 /* ---- Popover dark theme ---- */
 .el-popover.el-popper {
   background-color: #120a28 !important;
@@ -479,6 +552,67 @@ html, body {
 
 .el-message-box__content {
   color: #fff !important;
+}
+
+/* ---- Tabs dark theme ---- */
+.el-tabs__item {
+  color: #888 !important;
+  font-weight: 500 !important;
+  transition: color 0.3s !important;
+}
+
+.el-tabs__item:hover {
+  color: var(--cp-neon-blue) !important;
+}
+
+.el-tabs__item.is-active {
+  color: var(--cp-neon-blue) !important;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+}
+
+.el-tabs__active-bar {
+  background-color: var(--cp-neon-blue) !important;
+}
+
+.el-tabs__nav-wrap::after {
+  background-color: #1e1040 !important;
+}
+
+.el-tabs__header {
+  margin-bottom: 16px !important;
+}
+
+.el-tabs--border-card {
+  background: #0e0822 !important;
+  border: 1.5px solid #2a1850 !important;
+  border-radius: var(--cp-radius) !important;
+}
+
+.el-tabs--border-card > .el-tabs__header {
+  background: #120a28 !important;
+  border-bottom: 1px solid #2a1850 !important;
+}
+
+.el-tabs--border-card > .el-tabs__header .el-tabs__item {
+  border-color: transparent !important;
+  color: #888 !important;
+}
+
+.el-tabs--border-card > .el-tabs__header .el-tabs__item.is-active {
+  background: #0e0822 !important;
+  border-color: #2a1850 !important;
+  border-bottom-color: transparent !important;
+  color: var(--cp-neon-blue) !important;
+}
+
+/* ---- Divider dark theme ---- */
+.el-divider {
+  border-color: #1e1040 !important;
+}
+
+.el-divider__text {
+  background-color: #0e0822 !important;
+  color: #888 !important;
 }
 
 /* ---- Scrollbar ---- */

@@ -136,7 +136,7 @@ const handleRegister = async () => {
   left: -4px;
   right: -4px;
   bottom: -4px;
-  background: linear-gradient(45deg, var(--cp-neon-pink), var(--cp-neon-purple), var(--cp-neon-blue), var(--cp-neon-pink));
+  background: linear-gradient(45deg, rgba(0,240,255,0.5), rgba(255,0,229,0.4), rgba(180,0,255,0.4), rgba(0,240,255,0.5));
   z-index: -1;
   filter: blur(30px);
   opacity: 0.2;

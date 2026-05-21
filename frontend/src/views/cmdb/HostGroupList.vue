@@ -65,80 +65,23 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getHostGroups, createHostGroup, updateHostGroup, deleteHostGroup, batchDeleteHostGroups } from '@/api/cmdb'
+import { reactive, onMounted } from 'vue'
+import { hostGroupApi } from '@/api/cmdb'
+import { useCrudTable } from '@/composables/useCrudTable'
+import { formatTime } from '@/utils/formatters'
 
-const tableData = ref([])
-const total = ref(0)
-const page = ref(1)
-const searchText = ref('')
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-
-const onSelectionChange = (rows) => {
-  selectedRows.value = rows
-}
+const crud = useCrudTable(hostGroupApi, { itemLabel: '主机组' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({ name: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入组名', trigger: 'blur' }] }
 
-const formatTime = (t) => t ? new Date(t).toLocaleString('zh-CN') : ''
-
-const fetchData = async () => {
-  const res = await getHostGroups({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, { name: row?.name || '', description: row?.description || '' })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    if (isEdit.value) {
-      await updateHostGroup(editId.value, form)
-      ElMessage.success('更新成功')
-    } else {
-      await createHostGroup(form)
-      ElMessage.success('创建成功')
-    }
-    dialogVisible.value = false
-    fetchData()
-  } finally {
-    submitLoading.value = false
-  }
-}
-
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除主机组 "${row.name}" ?`, '确认删除', { type: 'warning' })
-    .then(async () => {
-      await deleteHostGroup(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    }).catch(() => {})
-}
-
-const handleBatchDelete = () => {
-  const count = selectedRows.value.length
-  ElMessageBox.confirm(`确定删除选中的 ${count} 个主机组？`, '批量删除', { type: 'warning' })
-    .then(async () => {
-      await batchDeleteHostGroups(selectedRows.value.map(r => r.id))
-      ElMessage.success(`成功删除 ${count} 个主机组`)
-      selectedRows.value = []
-      fetchData()
-    }).catch(() => {})
-}
+const handleSubmit = () => crud.handleSubmit(form)
 
 onMounted(fetchData)
 </script>

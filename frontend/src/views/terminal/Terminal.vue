@@ -64,7 +64,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 import * as Zmodem from 'zmodem.js'
-import { getHosts, getAllHosts } from '@/api/cmdb'
+import { hostApi } from '@/api/cmdb'
 
 const route = useRoute()
 const router = useRouter()
@@ -107,6 +107,8 @@ const TERM_THEME = {
 
 const currentTab = computed(() => tabs.value.find(t => t.id === activeTabId.value))
 
+const getTab = (id) => tabs.value.find(t => t.id === id)
+
 const statusText = computed(() => {
   const s = currentTab.value?.status
   switch (s) {
@@ -121,7 +123,7 @@ const statusText = computed(() => {
 const fetchHostInfo = async (hid) => {
   if (hostCache[hid]) return hostCache[hid]
   try {
-    const res = await getHosts({ page: 1 })
+    const res = await hostApi.list({ page: 1 })
     const host = res.data.results.find(h => h.id === parseInt(hid))
     if (host) { hostCache[hid] = host; return host }
   } catch { /* ignore */ }
@@ -146,7 +148,7 @@ const addTabForHost = (hid) => {
 
 const fetchAllHosts = async () => {
   try {
-    const res = await getAllHosts()
+    const res = await hostApi.all()
     allHosts.value = res.data
   } catch { /* ignore */ }
 }
@@ -236,6 +238,7 @@ const initTerminalForTab = (tab) => {
     }
   })
 
+  const tabId = tab.id
   socket.onopen = () => {
     socket.send(JSON.stringify({ type: 'init', cols: terminal.cols, rows: terminal.rows }))
   }
@@ -244,19 +247,21 @@ const initTerminalForTab = (tab) => {
       zsentry.consume(new Uint8Array(event.data))
     } else {
       const msg = JSON.parse(event.data)
+      const t = getTab(tabId)
       if (msg.type === 'output') terminal.write(msg.data)
-      else if (msg.type === 'connected') tab.status = 'connected'
-      else if (msg.type === 'error') {
-        tab.status = 'error'
+      else if (msg.type === 'connected' && t) t.status = 'connected'
+      else if (msg.type === 'error' && t) {
+        t.status = 'error'
         terminal.write(`\r\n\x1b[31m${msg.message}\x1b[0m\r\n`)
       }
     }
   }
   socket.onclose = () => {
-    tab.status = 'disconnected'
+    const t = getTab(tabId)
+    if (t) t.status = 'disconnected'
     terminal.write('\r\n\x1b[33m[ 连接已断开 ]\x1b[0m\r\n')
   }
-  socket.onerror = () => { tab.status = 'error' }
+  socket.onerror = () => { const t = getTab(tabId); if (t) t.status = 'error' }
 
   terminalInstances[tab.id] = { terminal, fitAddon, socket, zsentry }
 }
@@ -368,6 +373,7 @@ const reconnectCurrent = () => {
     on_retract: () => {},
   })
 
+  const reconnTabId = tab.id
   socket.onopen = () => {
     socket.send(JSON.stringify({ type: 'init', cols: inst.terminal.cols, rows: inst.terminal.rows }))
   }
@@ -376,18 +382,20 @@ const reconnectCurrent = () => {
       zsentry.consume(new Uint8Array(event.data))
     } else {
       const msg = JSON.parse(event.data)
-      if (msg.type === 'connected') tab.status = 'connected'
-      else if (msg.type === 'error') {
-        tab.status = 'error'
+      const t = getTab(reconnTabId)
+      if (msg.type === 'connected' && t) t.status = 'connected'
+      else if (msg.type === 'error' && t) {
+        t.status = 'error'
         inst.terminal.write(`\r\n\x1b[31m${msg.message}\x1b[0m\r\n`)
       }
     }
   }
   socket.onclose = () => {
-    tab.status = 'disconnected'
+    const t = getTab(reconnTabId)
+    if (t) t.status = 'disconnected'
     inst.terminal.write('\r\n\x1b[33m[ 连接已断开 ]\x1b[0m\r\n')
   }
-  socket.onerror = () => { tab.status = 'error' }
+  socket.onerror = () => { const t = getTab(reconnTabId); if (t) t.status = 'error' }
 
   inst.terminal.onData((data) => {
     if (tab._zmodemBusy) return

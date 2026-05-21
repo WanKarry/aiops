@@ -120,25 +120,21 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import {
-  getPlaybooks, createPlaybook, updatePlaybook, deletePlaybook, batchDeletePlaybooks,
-  getAllAnsibleHosts, getAllCredentials, getAllInventories,
+  playbookApi, ansibleHostApi, credentialApi, inventoryApi,
   runPlaybook as runPlaybookApi, getExecution,
 } from '@/api/ansible'
+import { useCrudTable } from '@/composables/useCrudTable'
+import { statusType } from '@/utils/formatters'
 
-const searchText = ref('')
 const typeFilter = ref('')
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-const onSelectionChange = (rows) => { selectedRows.value = rows }
+
+const crud = useCrudTable(playbookApi, {
+  itemLabel: 'Playbook',
+  extraParams: () => ({ type: typeFilter.value }),
+})
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({ name: '', playbook_type: 'custom', content: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入名称', trigger: 'blur' }] }
@@ -155,62 +151,21 @@ const inventories = ref([])
 const outputVisible = ref(false)
 const currentTask = ref(null)
 
-const statusType = (s) => {
-  if (s === 'success') return 'success'
-  if (s === 'failed') return 'danger'
-  if (s === 'running') return 'warning'
-  return 'info'
-}
-
-const fetchData = async () => {
-  const params = { page: page.value, search: searchText.value }
-  if (typeFilter.value) params.type = typeFilter.value
-  const res = await getPlaybooks(params)
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, {
     name: row?.name || '', playbook_type: row?.playbook_type || 'custom',
     content: row?.content || '', description: row?.description || '',
   })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    if (isEdit.value) await updatePlaybook(editId.value, { ...form })
-    else await createPlaybook({ ...form })
-    ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-    dialogVisible.value = false
-    fetchData()
-  } finally { submitLoading.value = false }
-}
-
-const handleDelete = async (row) => {
-  await ElMessageBox.confirm(`确认删除 ${row.name}？`, '删除确认', { type: 'warning' })
-  await deletePlaybook(row.id)
-  ElMessage.success('删除成功')
-  fetchData()
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 项？`, '批量删除', { type: 'warning' })
-  await batchDeletePlaybooks(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
-}
+const handleSubmit = () => crud.handleSubmit(form)
 
 const openRunDialog = async (row) => {
   runPlaybookId.value = row.id
   runPlaybookName.value = row.name
   Object.assign(runForm, { ansible_host_id: null, credential_id: null, inventory_id: null, extra_vars: '' })
-  const [h, c, i] = await Promise.all([getAllAnsibleHosts(), getAllCredentials(), getAllInventories()])
+  const [h, c, i] = await Promise.all([ansibleHostApi.all(), credentialApi.all(), inventoryApi.all()])
   ansibleHosts.value = h.data
   credentials.value = c.data
   inventories.value = i.data

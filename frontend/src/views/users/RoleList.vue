@@ -71,22 +71,13 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getRoles, createRole, updateRole, deleteRole, batchDeleteRoles, getAllPermissions } from '@/api/accounts'
+import { roleApi, getAllPermissions } from '@/api/accounts'
+import { useCrudTable } from '@/composables/useCrudTable'
 
-const searchText = ref('')
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
+const crud = useCrudTable(roleApi, { itemLabel: '角色' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
+
 const allPerms = ref([])
-const onSelectionChange = (rows) => { selectedRows.value = rows }
-
 const form = reactive({ name: '', description: '', permissions: [] })
 const rules = { name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }] }
 
@@ -110,48 +101,16 @@ const togglePerm = (key, val) => {
   }
 }
 
-const fetchData = async () => {
-  const res = await getRoles({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, {
     name: row?.name || '',
     description: row?.description || '',
     permissions: row?.permissions ? [...row.permissions] : [],
   })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    if (isEdit.value) await updateRole(editId.value, { ...form })
-    else await createRole({ ...form })
-    ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-    dialogVisible.value = false
-    fetchData()
-  } finally { submitLoading.value = false }
-}
-
-const handleDelete = async (row) => {
-  await ElMessageBox.confirm(`确认删除角色 "${row.name}"？`, '删除确认', { type: 'warning' })
-  await deleteRole(row.id)
-  ElMessage.success('删除成功')
-  fetchData()
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 项？`, '批量删除', { type: 'warning' })
-  await batchDeleteRoles(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
-}
+const handleSubmit = () => crud.handleSubmit(form)
 
 onMounted(async () => {
   fetchData()

@@ -25,6 +25,9 @@ INSTALLED_APPS = [
     'apps.cmdb',
     'apps.terminal',
     'apps.ansible_mgmt',
+    'apps.gitlab_mgmt',
+    'apps.db_mgmt',
+    'apps.jenkins_mgmt',
 ]
 
 MIDDLEWARE = [

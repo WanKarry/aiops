@@ -83,7 +83,8 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getAllAnsibleHosts, getAllCredentials, getAllInventories, runAdHoc, getExecutions, getExecution } from '@/api/ansible'
+import { ansibleHostApi, credentialApi, inventoryApi, executionApi, runAdHoc, getExecution } from '@/api/ansible'
+import { statusType } from '@/utils/formatters'
 
 const ANSIBLE_MODULES = [
   'shell', 'command', 'raw', 'script', 'ping', 'setup',
@@ -117,15 +118,8 @@ const queryModules = (queryString, cb) => {
   cb(results)
 }
 
-const statusType = (s) => {
-  if (s === 'success') return 'success'
-  if (s === 'failed') return 'danger'
-  if (s === 'running') return 'warning'
-  return 'info'
-}
-
 const fetchHistory = async () => {
-  const res = await getExecutions({ task_type: 'adhoc', page: 1 })
+  const res = await executionApi.list({ task_type: 'adhoc', page: 1 })
   historyData.value = res.data.results
 }
 
@@ -156,7 +150,7 @@ const refreshOutput = async () => {
 }
 
 onMounted(async () => {
-  const [h, c, i] = await Promise.all([getAllAnsibleHosts(), getAllCredentials(), getAllInventories()])
+  const [h, c, i] = await Promise.all([ansibleHostApi.all(), credentialApi.all(), inventoryApi.all()])
   ansibleHosts.value = h.data
   credentials.value = c.data
   inventories.value = i.data

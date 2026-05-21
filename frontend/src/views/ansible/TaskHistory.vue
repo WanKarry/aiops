@@ -69,34 +69,21 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getExecutions, getExecution, batchDeleteExecutions } from '@/api/ansible'
+import { executionApi, getExecution } from '@/api/ansible'
+import { useCrudTable } from '@/composables/useCrudTable'
+import { statusType } from '@/utils/formatters'
 
-const tableData = ref([])
-const page = ref(1)
-const total = ref(0)
 const taskTypeFilter = ref('')
 const statusFilter = ref('')
-const selectedRows = ref([])
-const onSelectionChange = (rows) => { selectedRows.value = rows }
+
+const crud = useCrudTable(executionApi, {
+  itemLabel: '记录',
+  extraParams: () => ({ task_type: taskTypeFilter.value, status: statusFilter.value }),
+})
+const { tableData, total, page, selectedRows, onSelectionChange, fetchData, handleBatchDelete } = crud
+
 const outputVisible = ref(false)
 const currentTask = ref(null)
-
-const statusType = (s) => {
-  if (s === 'success') return 'success'
-  if (s === 'failed') return 'danger'
-  if (s === 'running') return 'warning'
-  return 'info'
-}
-
-const fetchData = async () => {
-  const params = { page: page.value }
-  if (taskTypeFilter.value) params.task_type = taskTypeFilter.value
-  if (statusFilter.value) params.status = statusFilter.value
-  const res = await getExecutions(params)
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
 
 const viewOutput = async (row) => {
   const res = await getExecution(row.id)
@@ -108,13 +95,6 @@ const refreshOutput = async () => {
   if (!currentTask.value) return
   const res = await getExecution(currentTask.value.id)
   currentTask.value = res.data
-}
-
-const handleBatchDelete = async () => {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 条记录？`, '批量删除', { type: 'warning' })
-  await batchDeleteExecutions(selectedRows.value.map(r => r.id))
-  ElMessage.success('批量删除成功')
-  fetchData()
 }
 
 onMounted(fetchData)

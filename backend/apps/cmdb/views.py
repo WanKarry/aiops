@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser
 from apps.accounts.permissions import RBACPermission
+from apps.common.mixins import CrudMixin
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -37,10 +38,12 @@ def _build_excel_response(wb, filename):
     return resp
 
 
-class HostViewSet(viewsets.ModelViewSet):
+class HostViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = Host.objects.all()
     serializer_class = HostSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['hostname', 'ip_address']
+    all_values = ['id', 'hostname', 'ip_address']
     rbac_perms = {
         'list': 'cmdb_view', 'retrieve': 'cmdb_view',
         'create': 'cmdb_edit', 'update': 'cmdb_edit', 'partial_update': 'cmdb_edit',
@@ -49,10 +52,7 @@ class HostViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        qs = Host.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(hostname__icontains=search) | qs.filter(ip_address__icontains=search)
+        qs = super().get_queryset()
         group_id = self.request.query_params.get('group', '')
         if group_id:
             qs = qs.filter(groups__id=group_id)
@@ -60,19 +60,6 @@ class HostViewSet(viewsets.ModelViewSet):
         if status_filter:
             qs = qs.filter(status=status_filter)
         return qs.distinct()
-
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        hosts = Host.objects.all().values('id', 'hostname', 'ip_address')
-        return Response(list(hosts))
-
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'detail': '请选择要删除的项'}, status=status.HTTP_400_BAD_REQUEST)
-        deleted, _ = Host.objects.filter(id__in=ids).delete()
-        return Response({'deleted': deleted})
 
     @action(detail=False, methods=['post'], url_path='export')
     def export_hosts(self, request):
@@ -206,32 +193,13 @@ class HostViewSet(viewsets.ModelViewSet):
         return Response(result, status=status.HTTP_201_CREATED if created else status.HTTP_400_BAD_REQUEST)
 
 
-class HostGroupViewSet(viewsets.ModelViewSet):
+class HostGroupViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = HostGroup.objects.all()
     serializer_class = HostGroupSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['name']
     rbac_perms = {
         'list': 'cmdb_view', 'retrieve': 'cmdb_view',
         'create': 'cmdb_edit', 'update': 'cmdb_edit', 'partial_update': 'cmdb_edit',
         'destroy': 'cmdb_delete', 'batch_delete': 'cmdb_delete',
     }
-
-    def get_queryset(self):
-        qs = HostGroup.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(name__icontains=search)
-        return qs
-
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        groups = HostGroup.objects.all().values('id', 'name')
-        return Response(list(groups))
-
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'detail': '请选择要删除的项'}, status=status.HTTP_400_BAD_REQUEST)
-        deleted, _ = HostGroup.objects.filter(id__in=ids).delete()
-        return Response({'deleted': deleted})

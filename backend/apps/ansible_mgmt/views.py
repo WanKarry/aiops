@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from apps.accounts.permissions import RBACPermission
+from apps.common.mixins import CrudMixin, BatchDeleteMixin, SearchMixin
 
 from .models import AnsibleHost, Credential, Inventory, Playbook, TaskExecution
 from .serializers import (
@@ -136,10 +137,12 @@ def _run_task_async(execution_id):
             pass
 
 
-class AnsibleHostViewSet(viewsets.ModelViewSet):
+class AnsibleHostViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = AnsibleHost.objects.all()
     serializer_class = AnsibleHostSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['name', 'ip_address']
+    all_values = ['id', 'name', 'ip_address']
     rbac_perms = {
         'list': 'ansible_view', 'retrieve': 'ansible_view',
         'create': 'ansible_edit', 'update': 'ansible_edit', 'partial_update': 'ansible_edit',
@@ -149,16 +152,7 @@ class AnsibleHostViewSet(viewsets.ModelViewSet):
     pagination_class = StandardPagination
 
     def get_queryset(self):
-        qs = AnsibleHost.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(name__icontains=search) | qs.filter(ip_address__icontains=search)
-        return qs.distinct()
-
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        hosts = AnsibleHost.objects.all().values('id', 'name', 'ip_address')
-        return Response(list(hosts))
+        return super().get_queryset().distinct()
 
     @action(detail=True, methods=['post'])
     def test(self, request, pk=None):
@@ -177,19 +171,13 @@ class AnsibleHostViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response({'status': 'error', 'message': str(e)}, status=400)
 
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'error': '未提供ID'}, status=400)
-        AnsibleHost.objects.filter(id__in=ids).delete()
-        return Response({'message': f'已删除 {len(ids)} 条'})
 
-
-class CredentialViewSet(viewsets.ModelViewSet):
+class CredentialViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = Credential.objects.all()
     serializer_class = CredentialSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['name']
+    all_values = ['id', 'name', 'credential_type', 'username']
     rbac_perms = {
         'list': 'ansible_view', 'retrieve': 'ansible_view',
         'create': 'ansible_edit', 'update': 'ansible_edit', 'partial_update': 'ansible_edit',
@@ -197,31 +185,13 @@ class CredentialViewSet(viewsets.ModelViewSet):
     }
     pagination_class = StandardPagination
 
-    def get_queryset(self):
-        qs = Credential.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(name__icontains=search)
-        return qs
 
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        creds = Credential.objects.all().values('id', 'name', 'credential_type', 'username')
-        return Response(list(creds))
-
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'error': '未提供ID'}, status=400)
-        Credential.objects.filter(id__in=ids).delete()
-        return Response({'message': f'已删除 {len(ids)} 条'})
-
-
-class InventoryViewSet(viewsets.ModelViewSet):
+class InventoryViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = Inventory.objects.all()
     serializer_class = InventorySerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['name']
+    all_values = ['id', 'name', 'source_type']
     rbac_perms = {
         'list': 'ansible_view', 'retrieve': 'ansible_view',
         'create': 'ansible_edit', 'update': 'ansible_edit', 'partial_update': 'ansible_edit',
@@ -229,18 +199,6 @@ class InventoryViewSet(viewsets.ModelViewSet):
         'sync': 'ansible_execute', 'generate_from_cmdb': 'ansible_edit',
     }
     pagination_class = StandardPagination
-
-    def get_queryset(self):
-        qs = Inventory.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(name__icontains=search)
-        return qs
-
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        invs = Inventory.objects.all().values('id', 'name', 'source_type')
-        return Response(list(invs))
 
     @action(detail=True, methods=['post'])
     def sync(self, request, pk=None):
@@ -299,19 +257,13 @@ class InventoryViewSet(viewsets.ModelViewSet):
         )
         return Response(InventorySerializer(inv).data)
 
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'error': '未提供ID'}, status=400)
-        Inventory.objects.filter(id__in=ids).delete()
-        return Response({'message': f'已删除 {len(ids)} 条'})
 
-
-class PlaybookViewSet(viewsets.ModelViewSet):
+class PlaybookViewSet(CrudMixin, viewsets.ModelViewSet):
     queryset = Playbook.objects.all()
     serializer_class = PlaybookSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
+    search_fields = ['name']
+    all_values = ['id', 'name', 'playbook_type']
     rbac_perms = {
         'list': 'ansible_view', 'retrieve': 'ansible_view',
         'create': 'ansible_edit', 'update': 'ansible_edit', 'partial_update': 'ansible_edit',
@@ -320,30 +272,14 @@ class PlaybookViewSet(viewsets.ModelViewSet):
     pagination_class = StandardPagination
 
     def get_queryset(self):
-        qs = Playbook.objects.all()
-        search = self.request.query_params.get('search', '')
-        if search:
-            qs = qs.filter(name__icontains=search)
+        qs = super().get_queryset()
         tp = self.request.query_params.get('type', '')
         if tp:
             qs = qs.filter(playbook_type=tp)
         return qs
 
-    @action(detail=False, methods=['get'])
-    def all(self, request):
-        pbs = Playbook.objects.all().values('id', 'name', 'playbook_type')
-        return Response(list(pbs))
 
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'error': '未提供ID'}, status=400)
-        Playbook.objects.filter(id__in=ids).delete()
-        return Response({'message': f'已删除 {len(ids)} 条'})
-
-
-class TaskExecutionViewSet(viewsets.ModelViewSet):
+class TaskExecutionViewSet(BatchDeleteMixin, viewsets.ModelViewSet):
     queryset = TaskExecution.objects.all()
     serializer_class = TaskExecutionSerializer
     permission_classes = [IsAuthenticated, RBACPermission]
@@ -417,11 +353,3 @@ class TaskExecutionViewSet(viewsets.ModelViewSet):
         thread.daemon = True
         thread.start()
         return Response(TaskExecutionSerializer(execution).data, status=201)
-
-    @action(detail=False, methods=['post'], url_path='batch-delete')
-    def batch_delete(self, request):
-        ids = request.data.get('ids', [])
-        if not ids:
-            return Response({'error': '未提供ID'}, status=400)
-        TaskExecution.objects.filter(id__in=ids).delete()
-        return Response({'message': f'已删除 {len(ids)} 条'})

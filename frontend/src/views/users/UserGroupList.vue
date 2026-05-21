@@ -65,80 +65,23 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getUserGroups, createUserGroup, updateUserGroup, deleteUserGroup, batchDeleteUserGroups } from '@/api/accounts'
+import { reactive, onMounted } from 'vue'
+import { userGroupApi } from '@/api/accounts'
+import { useCrudTable } from '@/composables/useCrudTable'
+import { formatTime } from '@/utils/formatters'
 
-const tableData = ref([])
-const total = ref(0)
-const page = ref(1)
-const searchText = ref('')
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const editId = ref(null)
-const formRef = ref(null)
-const submitLoading = ref(false)
-const selectedRows = ref([])
-
-const onSelectionChange = (rows) => {
-  selectedRows.value = rows
-}
+const crud = useCrudTable(userGroupApi, { itemLabel: '用户组' })
+const { tableData, total, page, searchText, dialogVisible, isEdit, formRef, submitLoading, selectedRows, onSelectionChange, fetchData, handleDelete, handleBatchDelete } = crud
 
 const form = reactive({ name: '', description: '' })
 const rules = { name: [{ required: true, message: '请输入组名', trigger: 'blur' }] }
 
-const formatTime = (t) => t ? new Date(t).toLocaleString('zh-CN') : ''
-
-const fetchData = async () => {
-  const res = await getUserGroups({ page: page.value, search: searchText.value })
-  tableData.value = res.data.results
-  total.value = res.data.count
-}
-
 const openDialog = (row) => {
-  isEdit.value = !!row
-  editId.value = row?.id || null
   Object.assign(form, { name: row?.name || '', description: row?.description || '' })
-  dialogVisible.value = true
+  crud.openDialog(row)
 }
 
-const handleSubmit = async () => {
-  await formRef.value.validate()
-  submitLoading.value = true
-  try {
-    if (isEdit.value) {
-      await updateUserGroup(editId.value, form)
-      ElMessage.success('更新成功')
-    } else {
-      await createUserGroup(form)
-      ElMessage.success('创建成功')
-    }
-    dialogVisible.value = false
-    fetchData()
-  } finally {
-    submitLoading.value = false
-  }
-}
-
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除用户组 "${row.name}" ?`, '确认删除', { type: 'warning' })
-    .then(async () => {
-      await deleteUserGroup(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    }).catch(() => {})
-}
-
-const handleBatchDelete = () => {
-  const count = selectedRows.value.length
-  ElMessageBox.confirm(`确定删除选中的 ${count} 个用户组？`, '批量删除', { type: 'warning' })
-    .then(async () => {
-      await batchDeleteUserGroups(selectedRows.value.map(r => r.id))
-      ElMessage.success(`成功删除 ${count} 个用户组`)
-      selectedRows.value = []
-      fetchData()
-    }).catch(() => {})
-}
+const handleSubmit = () => crud.handleSubmit(form)
 
 onMounted(fetchData)
 </script>
