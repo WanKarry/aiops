@@ -28,6 +28,9 @@ INSTALLED_APPS = [
     'apps.gitlab_mgmt',
     'apps.db_mgmt',
     'apps.jenkins_mgmt',
+    'apps.zabbix_mgmt',
+    'apps.es_mgmt',
+    'apps.docker_mgmt',
 ]
 
 MIDDLEWARE = [

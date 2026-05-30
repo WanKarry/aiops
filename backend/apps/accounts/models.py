@@ -33,6 +33,12 @@ ALL_PERMISSIONS = {
     'jenkins_view':      'Jenkins - 查看',
     'jenkins_edit':      'Jenkins - 编辑',
     'jenkins_execute':   'Jenkins - 执行构建',
+    'zabbix_view':       'Zabbix - 查看',
+    'zabbix_edit':       'Zabbix - 编辑',
+    'es_view':           'Elasticsearch - 查看',
+    'es_edit':           'Elasticsearch - 编辑',
+    'docker_view':       'Docker - 查看',
+    'docker_edit':       'Docker - 编辑',
 }
 
 

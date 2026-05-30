@@ -1,5 +1,7 @@
 import paramiko
 import MySQLdb
+from contextlib import contextmanager
+from sshtunnel import SSHTunnelForwarder
 
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -35,9 +37,57 @@ def _ssh_exec(host, port, user, password, command, timeout=30):
         client.close()
 
 
-# ────── MySQL 辅助 ──────
+# ────── MySQL 辅助（支持 SSH 隧道） ──────
+
+def _need_ssh_tunnel(instance):
+    """判断是否需要通过 SSH 隧道连接（仅当填写了 SSH 密码时启用）"""
+    return bool(instance.ssh_password)
+
+
+@contextmanager
+def _mysql_conn_ctx(instance, db_name=None):
+    """上下文管理器：自动处理 SSH 隧道和 MySQL 连接的生命周期"""
+    tunnel = None
+    conn = None
+    try:
+        if _need_ssh_tunnel(instance):
+            ssh_host = instance.effective_ssh_host
+            tunnel = SSHTunnelForwarder(
+                (ssh_host, instance.ssh_port),
+                ssh_username=instance.ssh_user,
+                ssh_password=instance.ssh_password,
+                remote_bind_address=('127.0.0.1', instance.port),
+            )
+            tunnel.start()
+            mysql_host = '127.0.0.1'
+            mysql_port = tunnel.local_bind_port
+        else:
+            mysql_host = instance.host
+            mysql_port = instance.port
+
+        kwargs = {
+            'host': mysql_host,
+            'port': mysql_port,
+            'user': instance.admin_user,
+            'passwd': instance.admin_password,
+            'charset': 'utf8mb4',
+            'connect_timeout': 10,
+        }
+        if db_name:
+            kwargs['db'] = db_name
+        conn = MySQLdb.connect(**kwargs)
+        yield conn
+    finally:
+        if conn:
+            conn.close()
+        if tunnel:
+            tunnel.stop()
+
 
 def _mysql_conn(instance, db_name=None):
+    """向后兼容：返回连接对象（仅用于不需要隧道的场景）"""
+    if _need_ssh_tunnel(instance):
+        raise RuntimeError('请使用 _mysql_conn_ctx 上下文管理器')
     kwargs = {
         'host': instance.host,
         'port': instance.port,
@@ -52,8 +102,7 @@ def _mysql_conn(instance, db_name=None):
 
 
 def _mysql_query(instance, sql, db_name=None, params=None, lowercase_cols=False):
-    conn = _mysql_conn(instance, db_name)
-    try:
+    with _mysql_conn_ctx(instance, db_name) as conn:
         cur = conn.cursor()
         cur.execute(sql, params or ())
         if cur.description:
@@ -61,19 +110,14 @@ def _mysql_query(instance, sql, db_name=None, params=None, lowercase_cols=False)
             rows = cur.fetchall()
             return [dict(zip(cols, row)) for row in rows]
         return []
-    finally:
-        conn.close()
 
 
 def _mysql_execute(instance, sql, db_name=None, params=None):
-    conn = _mysql_conn(instance, db_name)
-    try:
+    with _mysql_conn_ctx(instance, db_name) as conn:
         cur = conn.cursor()
         cur.execute(sql, params or ())
         conn.commit()
         return cur.rowcount
-    finally:
-        conn.close()
 
 
 # ────── 实例管理 ──────
@@ -128,11 +172,10 @@ class DatabaseInstanceViewSet(CrudMixin, viewsets.ModelViewSet):
     def test_connection(self, request, pk=None):
         inst = self.get_object()
         try:
-            conn = _mysql_conn(inst)
-            cur = conn.cursor()
-            cur.execute('SELECT VERSION()')
-            version = cur.fetchone()[0]
-            conn.close()
+            with _mysql_conn_ctx(inst) as conn:
+                cur = conn.cursor()
+                cur.execute('SELECT VERSION()')
+                version = cur.fetchone()[0]
             return Response({'status': 'ok', 'version': version})
         except Exception as e:
             return Response({'status': 'error', 'message': str(e)}, status=400)
@@ -142,20 +185,19 @@ class DatabaseInstanceViewSet(CrudMixin, viewsets.ModelViewSet):
     def status(self, request, pk=None):
         inst = self.get_object()
         try:
-            conn = _mysql_conn(inst)
-            cur = conn.cursor()
-            cur.execute('SELECT VERSION()')
-            version = cur.fetchone()[0]
-            cur.execute("SHOW GLOBAL STATUS WHERE Variable_name IN "
-                        "('Uptime','Threads_connected','Questions','Slow_queries',"
-                        "'Bytes_received','Bytes_sent','Connections')")
-            status_rows = cur.fetchall()
-            status_dict = {r[0]: r[1] for r in status_rows}
-            cur.execute("SHOW GLOBAL VARIABLES WHERE Variable_name IN "
-                        "('max_connections','innodb_buffer_pool_size')")
-            var_rows = cur.fetchall()
-            var_dict = {r[0]: r[1] for r in var_rows}
-            conn.close()
+            with _mysql_conn_ctx(inst) as conn:
+                cur = conn.cursor()
+                cur.execute('SELECT VERSION()')
+                version = cur.fetchone()[0]
+                cur.execute("SHOW GLOBAL STATUS WHERE Variable_name IN "
+                            "('Uptime','Threads_connected','Questions','Slow_queries',"
+                            "'Bytes_received','Bytes_sent','Connections')")
+                status_rows = cur.fetchall()
+                status_dict = {r[0]: r[1] for r in status_rows}
+                cur.execute("SHOW GLOBAL VARIABLES WHERE Variable_name IN "
+                            "('max_connections','innodb_buffer_pool_size')")
+                var_rows = cur.fetchall()
+                var_dict = {r[0]: r[1] for r in var_rows}
             return Response({
                 'running': True,
                 'version': version,
@@ -817,20 +859,19 @@ class SQLAuditOrderViewSet(CrudMixin, viewsets.ModelViewSet):
             return Response({'error': '只能执行已通过的工单'}, status=400)
         instance = order.instance
         try:
-            conn = _mysql_conn(instance, order.database)
-            cur = conn.cursor()
-            statements = [s.strip() for s in order.sql_content.split(';') if s.strip()]
-            results = []
-            for stmt in statements:
-                cur.execute(stmt)
-                if cur.description:
-                    cols = [c[0] for c in cur.description]
-                    rows = cur.fetchall()
-                    results.append(f"-- {stmt}\n=> {len(rows)} rows returned")
-                else:
-                    results.append(f"-- {stmt}\n=> {cur.rowcount} rows affected")
-            conn.commit()
-            conn.close()
+            with _mysql_conn_ctx(instance, order.database) as conn:
+                cur = conn.cursor()
+                statements = [s.strip() for s in order.sql_content.split(';') if s.strip()]
+                results = []
+                for stmt in statements:
+                    cur.execute(stmt)
+                    if cur.description:
+                        cols = [c[0] for c in cur.description]
+                        rows = cur.fetchall()
+                        results.append(f"-- {stmt}\n=> {len(rows)} rows returned")
+                    else:
+                        results.append(f"-- {stmt}\n=> {cur.rowcount} rows affected")
+                conn.commit()
             order.status = 'executed'
             order.execute_time = timezone.now()
             order.execute_result = '\n'.join(results)

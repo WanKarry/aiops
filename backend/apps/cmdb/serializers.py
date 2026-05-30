@@ -28,6 +28,7 @@ class HostSerializer(serializers.ModelSerializer):
             'cpu', 'memory', 'disk', 'status', 'status_display',
             'ssh_user', 'ssh_password', 'ssh_key',
             'description', 'groups', 'group_names',
+            'zabbix_host_id',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['created_at', 'updated_at']

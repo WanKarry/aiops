@@ -129,6 +129,59 @@
             <span>Jenkins配置</span>
           </el-menu-item>
         </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('zabbix_view')" index="zabbix-mgmt">
+          <template #title>
+            <el-icon><Odometer /></el-icon>
+            <span>Zabbix监控</span>
+          </template>
+          <el-menu-item index="/zabbix/monitor">
+            <el-icon><TrendCharts /></el-icon>
+            <span>主机监控</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('zabbix_edit')" index="/zabbix/settings">
+            <el-icon><Setting /></el-icon>
+            <span>Zabbix配置</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('docker_view')" index="docker-mgmt">
+          <template #title>
+            <el-icon><Box /></el-icon>
+            <span>Docker管理</span>
+          </template>
+          <el-menu-item index="/docker/containers">
+            <el-icon><Monitor /></el-icon>
+            <span>容器管理</span>
+          </el-menu-item>
+          <el-menu-item index="/docker/images">
+            <el-icon><Files /></el-icon>
+            <span>镜像管理</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('docker_edit')" index="/docker/settings">
+            <el-icon><Setting /></el-icon>
+            <span>Docker配置</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu v-if="hasPerm('es_view')" index="es-mgmt">
+          <template #title>
+            <el-icon><Search /></el-icon>
+            <span>ES管理</span>
+          </template>
+          <el-menu-item index="/es/cluster">
+            <el-icon><DataBoard /></el-icon>
+            <span>集群管理</span>
+          </el-menu-item>
+          <el-menu-item index="/es/kibana">
+            <el-icon><PieChart /></el-icon>
+            <span>Kibana可视化</span>
+          </el-menu-item>
+          <el-menu-item v-if="hasPerm('es_edit')" index="/es/settings">
+            <el-icon><Setting /></el-icon>
+            <span>ES配置</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
 
@@ -204,7 +257,8 @@ const handleLogout = () => {
     linear-gradient(180deg, #10082a 0%, #0a0616 100%);
   border-right: 1px solid rgba(0, 240, 255, 0.2);
   transition: width 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .logo-area {
